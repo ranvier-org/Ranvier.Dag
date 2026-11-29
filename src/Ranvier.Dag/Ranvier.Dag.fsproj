@@ -1,0 +1,45 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>net10.0;net8.0</TargetFrameworks>
+    <LangVersion>latest</LangVersion>
+    <Tailcalls>false</Tailcalls>
+    <RootNamespace>Ranvier.Dag</RootNamespace>
+    <AssemblyName>Ranvier.Dag</AssemblyName>
+    <PackageId>Ranvier.Dag</PackageId>
+    <PackageId Condition="'$(RanvierTrace)' == 'true'">Ranvier.Dag.Traced</PackageId>
+    <Title>Ranvier.Dag</Title>
+    <Description>Bounded incremental Merkle computation graphs on Ranvier.MemoTable: reflection-free 128-bit xxHash128 IHasher combinators, bound SnapshotInput durability-tiered snapshots, derived and content-firewall rules, count/weight/while-referenced retention with multi-entry undo traces, non-computing validation, determinism verification, and single-flight multi-core parallel execution.</Description>
+    <Description Condition="'$(RanvierTrace)' == 'true'">The traced build of Ranvier.Dag: bounded incremental Merkle computation graphs on Ranvier.MemoTable, built against Ranvier.Traced with per-graph event logs enabled.</Description>
+    <PackageTags>incremental;merkle;dag;memoization;compiler;build-system;reactive;aot;ranvier;fsharp</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <Version>0.1.0</Version>
+    <AssemblyVersion>0.0.0.0</AssemblyVersion>
+    <RanvierAotClean>true</RanvierAotClean>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <WarnOn>$(WarnOn);3390</WarnOn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Hash.fs" />
+    <Compile Include="Types.fs" />
+    <Compile Include="Hashing.fs" />
+    <Compile Include="Snapshot.fs" />
+    <Compile Include="Engine.fs" />
+    <Compile Include="Api.fs" />
+    <None Include="../../LICENSE" Pack="true" PackagePath="licenses/Ranvier.Dag/" />
+    <None Include="README.md" Pack="true" PackagePath="/" />
+    <None Include="../../brand/icon/ranvier-icon.png" Pack="true" PackagePath="/" Visible="false" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Update="FSharp.Core" Version="8.0.300" />
+    <PackageReference Include="System.IO.Hashing" Version="8.0.0" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(UseLocalRanvier)' == 'true'">
+    <ProjectReference Include="$(RanvierRoot)/src/Ranvier/Ranvier.fsproj" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(UseLocalRanvier)' != 'true'">
+    <PackageReference Include="Ranvier$(RanvierPackageSuffix)" Version="$(RanvierVersion)" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(RanvierTrace)' == 'true'">
+    <AssemblyMetadata Include="RanvierTrace" Value="true" />
+  </ItemGroup>
+</Project>

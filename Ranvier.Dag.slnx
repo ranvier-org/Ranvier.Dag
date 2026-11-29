@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Ranvier.Dag/Ranvier.Dag.fsproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Ranvier.Dag.Tests/Ranvier.Dag.Tests.fsproj" />
+    <Project Path="tests/Ranvier.Dag.AotSmoke/Ranvier.Dag.AotSmoke.fsproj" />
+  </Folder>
+</Solution>
