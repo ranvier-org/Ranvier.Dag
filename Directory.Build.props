@@ -17,7 +17,7 @@
         <IncludeSymbols>false</IncludeSymbols>
         <UseLocalRanvier Condition="'$(UseLocalRanvier)' == ''">false</UseLocalRanvier>
         <RanvierRoot Condition="'$(RanvierRoot)' == ''">$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../Ranvier'))</RanvierRoot>
-        <RanvierVersion Condition="'$(RanvierVersion)' == ''">0.2.5</RanvierVersion>
+        <RanvierVersion Condition="'$(RanvierVersion)' == ''">0.2.7</RanvierVersion>
         <RanvierTrace Condition="'$(RanvierTrace)' == '' and '$(Configuration)' == 'Debug'">true</RanvierTrace>
         <RanvierPackageSuffix Condition="'$(RanvierTrace)' == 'true'">.Traced</RanvierPackageSuffix>
         <TreatWarningsAsErrors>true</TreatWarningsAsErrors>

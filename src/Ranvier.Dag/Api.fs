@@ -374,15 +374,12 @@ module Computed =
 
     /// <summary>Traverses <paramref name="xs"/> sequentially from left to right, collecting results in a list.</summary>
     let traverse (f: 'a -> Computed<'b>) (xs: 'a list) : Computed<'b list> =
-        let items = List.toArray xs
+        let rec go remaining (acc: 'b list) : Instr =
+            match remaining with
+            | [] -> Done (box (List.rev acc))
+            | head :: tail -> Bind ((f head).Code, (fun o -> go tail (unbox<'b> o :: acc)))
 
-        let rec go i (acc: 'b list) : Instr =
-            if i >= items.Length then
-                Done (box (List.rev acc))
-            else
-                Bind ((f items[i]).Code, (fun o -> go (i + 1) (unbox<'b> o :: acc)))
-
-        { Code = go 0 [] }
+        { Code = go xs [] }
 
     /// <summary>Traverses <paramref name="xs"/> concurrently across engine workers, returning results in input order.</summary>
     let traverseParallel (f: 'a -> Computed<'b>) (xs: 'a list) : Computed<'b[]> =
