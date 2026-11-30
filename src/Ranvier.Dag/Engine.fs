@@ -241,7 +241,7 @@ and [<AllowNullLiteral>] internal ISessionDriver =
     abstract Snapshot: Snapshot
     abstract HasConcurrentClaims: bool
     abstract StepFiberSlice: fiber: Fiber * maxSteps: int -> StepOutcome
-    abstract UnwindFiber: fiber: Fiber * ex: exn -> unit
+    abstract UnwindFiber: fiber: Fiber * error: ExceptionDispatchInfo -> ExceptionDispatchInfo
     abstract OnForkChildDone: child: Fiber * forkState: ForkState * resultOrNull: obj * ediOrNull: ExceptionDispatchInfo -> unit
 
 and [<NoComparison; NoEquality>] internal WaitTarget =
@@ -1027,12 +1027,7 @@ and [<Sealed>] Engine(?options: EngineOptions) as engineSelf =
                 tcs.TrySetResult value |> ignore
 
     member private _.FailFiberCore(f: Fiber, edi: ExceptionDispatchInfo) =
-        let unwindEx =
-            try
-                f.Driver.UnwindFiber (f, edi.SourceException)
-                edi
-            with compEx ->
-                ExceptionDispatchInfo.Capture compEx
+        let unwindEx = f.Driver.UnwindFiber (f, edi)
 
         if not (isNull f.ParentFork) then
             f.Driver.OnForkChildDone (f, f.ParentFork, null, unwindEx)
@@ -1114,29 +1109,30 @@ and [<Sealed>] Engine(?options: EngineOptions) as engineSelf =
             let mutable syncResult: obj voption = ValueNone
 
             try
-                let mutable keepInline = true
+                try
+                    let mutable keepInline = true
 
-                while keepInline do
-                    match fiber.Driver.StepFiberSlice (fiber, options.StepsPerSlice) with
-                    | Completed v ->
-                        syncResult <- ValueSome v
-                        keepInline <- false
-                    | Yielded ->
-                        if not (this.ShouldYieldSlice fiber.Driver) then
-                            ()
-                        else
-                            fiber.EnsureTcs () |> ignore
-                            lock schedGate (fun () -> this.EnqueueLocked fiber)
+                    while keepInline do
+                        match fiber.Driver.StepFiberSlice (fiber, options.StepsPerSlice) with
+                        | Completed v ->
+                            syncResult <- ValueSome v
                             keepInline <- false
-                    | Suspended ->
-                        fiber.EnsureTcs () |> ignore
-                        keepInline <- false
-            with ex ->
-                fiber.Driver.UnwindFiber (fiber, ex)
+                        | Yielded ->
+                            if not (this.ShouldYieldSlice fiber.Driver) then
+                                ()
+                            else
+                                fiber.EnsureTcs () |> ignore
+                                lock schedGate (fun () -> this.EnqueueLocked fiber)
+                                keepInline <- false
+                        | Suspended ->
+                            fiber.EnsureTcs () |> ignore
+                            keepInline <- false
+                with ex ->
+                    let effective = fiber.Driver.UnwindFiber (fiber, ExceptionDispatchInfo.Capture ex)
+                    effective.Throw ()
+            finally
                 this.ReleaseInlineWorkerAndDrain ()
-                reraise ()
 
-            this.ReleaseInlineWorkerAndDrain ()
             syncResult
 
     /// <summary>Disposes all underlying <c>Ranvier.Graph</c> and <c>MemoTable</c> resources.</summary>
@@ -1174,10 +1170,10 @@ and [<Sealed>] Session internal (engine: Engine, snapshot: Snapshot, cancellatio
 
                 raise (CycleDetected path)
 
-    let checkWaitGraphCycle (waiter: Fiber) (claim: InFlightClaim) =
+    let waitGraphReaches (waiter: Fiber) (owner: Fiber) =
         let visited = HashSet<int>()
         let stack = Stack<Fiber>()
-        stack.Push claim.Owner
+        stack.Push owner
         let mutable foundCycle = false
 
         while stack.Count > 0 && not foundCycle do
@@ -1195,6 +1191,17 @@ and [<Sealed>] Session internal (engine: Engine, snapshot: Snapshot, cancellatio
                     for i = 0 to children.Length - 1 do
                         if not (isNull children[i]) then
                             stack.Push children[i]
+
+        foundCycle
+
+    let checkWaitGraphCycle (waiter: Fiber) (claim: InFlightClaim) =
+        let owner = claim.Owner
+
+        let foundCycle =
+            owner.Id = waiter.Id
+            || match owner.WaitingFor with
+               | WaitNone -> false
+               | _ -> waitGraphReaches waiter owner
 
         if foundCycle then
             let path =
@@ -1970,7 +1977,8 @@ and [<Sealed>] Session internal (engine: Engine, snapshot: Snapshot, cancellatio
                     parent.ResumeWithInstr (forkState.Join forkState.Results)
                     engine.EnqueueFiber parent
 
-        member this.UnwindFiber(fiber, ex) =
+        member this.UnwindFiber(fiber, error) =
+            let mutable effective = error
             let frames = fiber.Frames
             let activeKeys = fiber.ActiveKeys
 
@@ -1979,7 +1987,11 @@ and [<Sealed>] Session internal (engine: Engine, snapshot: Snapshot, cancellatio
                 frames.RemoveAt (frames.Count - 1)
 
                 match top with
-                | ContFinally compensation -> compensation ()
+                | ContFinally compensation ->
+                    try
+                        compensation ()
+                    with ex ->
+                        effective <- ExceptionDispatchInfo.Capture ex
                 | FinishCompute (key, _rule, pool, _boxedArg, bodyCtx, prevBodyCtx, ownsClaim) ->
                     fiber.CurrentBody <- prevBodyCtx
 
@@ -1989,7 +2001,7 @@ and [<Sealed>] Session internal (engine: Engine, snapshot: Snapshot, cancellatio
                     engine.AbortRuleBody (pool, key.Arg, bodyCtx)
 
                     if ownsClaim then
-                        this.FailClaim (key, ExceptionDispatchInfo.Capture ex)
+                        this.FailClaim (key, effective)
                 | FinishDetCheck (key, _rule, _rem, checkCtx, prevBodyCtx, ownsClaim) ->
                     fiber.CurrentBody <- prevBodyCtx
 
@@ -1999,7 +2011,7 @@ and [<Sealed>] Session internal (engine: Engine, snapshot: Snapshot, cancellatio
                     engine.UnregisterActiveBody checkCtx
 
                     if ownsClaim then
-                        this.FailClaim (key, ExceptionDispatchInfo.Capture ex)
+                        this.FailClaim (key, effective)
                 | ContinueValidate (key, pool, _entries, _ei, _di, _tiers, ownsClaim)
                 | FinishValidate (key, pool, _entries, _ei, _di, _tiers, ownsClaim) ->
                     if activeKeys.Count > 0 then
@@ -2008,9 +2020,11 @@ and [<Sealed>] Session internal (engine: Engine, snapshot: Snapshot, cancellatio
                     engine.UnpinValidated (pool, key.Arg)
 
                     if ownsClaim then
-                        this.FailClaim (key, ExceptionDispatchInfo.Capture ex)
+                        this.FailClaim (key, effective)
                 | ContBind _
                 | ContReader _ -> ()
+
+            effective
 
         member this.StepFiberSlice(fiber, maxSteps) =
             let frames = fiber.Frames

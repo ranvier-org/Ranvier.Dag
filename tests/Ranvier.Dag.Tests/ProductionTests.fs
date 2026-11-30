@@ -27,6 +27,92 @@ let tests =
     testList
         "Production Gates"
         [
+            for suspended in [ false; true ] do
+                testCase (
+                    if suspended then
+                        "throwing finalizers after suspension"
+                    else
+                        "throwing finalizers inline"
+                )
+                <| fun () ->
+                    use engine = new Engine (oneWorker)
+                    let session = engine.NewSession Snapshot.Empty
+
+                    let gate =
+                        TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously)
+
+                    let order = ResizeArray<string>()
+                    let inner = InvalidOperationException "inner"
+                    let outer = InvalidOperationException "outer"
+                    let mutable attempts = 0
+
+                    let rule =
+                        Rule.derived "throwing-finalizers" (Retention.Count 1) Hasher.unit (fun () ->
+                            computed {
+                                attempts <- attempts + 1
+
+                                if attempts = 1 then
+                                    try
+                                        try
+                                            if suspended then
+                                                return! Computed.ofTask (fun _ -> gate.Task)
+                                            else
+                                                return failwith "body"
+                                        finally
+                                            order.Add "inner"
+                                            raise inner
+                                    finally
+                                        order.Add "outer"
+                                        raise outer
+                                else
+                                    return 42
+                            })
+
+                    let demand () =
+                        session.DemandValue (rule, ())
+
+                    let bounded (work: Task<int>) =
+                        finish (work.WaitAsync (TimeSpan.FromSeconds 5.0))
+
+                    let checkFault run =
+                        try
+                            run () |> ignore
+                            failtest "expected a finalizer exception"
+                        with :? InvalidOperationException as ex ->
+                            Expect.isTrue (obj.ReferenceEquals (ex, outer)) "outer finalizer replaces inner failure"
+
+                    if suspended then
+                        let owner = demand ()
+                        let waiter = demand ()
+                        gate.SetException (Exception "body")
+                        checkFault (fun () -> bounded owner)
+                        checkFault (fun () -> bounded waiter)
+                    else
+                        checkFault (fun () -> bounded (demand ()))
+
+                    Expect.sequenceEqual order [ "inner"; "outer" ] "finalizers execute once in unwind order"
+                    Expect.equal (bounded (demand ())) 42 "same-session retry acquires the claim and the only worker"
+                    Expect.equal attempts 2 "the retry executed the body"
+
+            test "list traverse defers tail callbacks and replays them on each run" {
+                use engine = new Engine (oneWorker)
+                let session = engine.NewSession Snapshot.Empty
+                let calls = ResizeArray<int>()
+
+                let visit n =
+                    calls.Add n
+                    Computed.ret (n * 2)
+
+                let traversal = Computed.traverse visit [ 1; 2; 3 ]
+                Expect.sequenceEqual calls [ 1 ] "construction visits the head"
+                Expect.equal (session.RunSync traversal) [ 2; 4; 6 ] "first run preserves order"
+                Expect.sequenceEqual calls [ 1; 2; 3 ] "first run visits the tail"
+                Expect.equal (session.RunSync traversal) [ 2; 4; 6 ] "second run has a fresh accumulator"
+                Expect.sequenceEqual calls [ 1; 2; 3; 2; 3 ] "only tail callbacks replay"
+                Expect.equal (session.RunSync (Computed.traverse visit [])) [] "empty traversal"
+                Expect.equal calls.Count 5 "empty traversal invokes no callback"
+            }
+
             test "a missing input invalidates a validation and fails a computing demand" {
                 let countInput = Input.define "count" Hasher.int
 
