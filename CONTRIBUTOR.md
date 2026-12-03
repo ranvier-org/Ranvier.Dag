@@ -27,22 +27,27 @@ merging and preserve the conventional PR title as the squash commit subject.
 
 ## Before opening a pull request
 
-Use `dotnet fsi --exec build.fsx -- dev setup` to restore the pinned tools and projects.
-Run `dotnet fsi --exec build.fsx -- ci` for the local equivalent of all CI gates. Individual checks
+Use `./build.sh` from Bash and `.\build.cmd` from Windows command prompt or PowerShell.
+The first invocation needs Python, the .NET SDK, and the platform's NativeAOT toolchain.
+Subsequent invocations reuse the native command until its inputs change.
+Run `./build.sh --schema` to list commands or `./build.sh tui` for the interactive interface.
+
+Use `./build.sh dev setup` to restore the pinned tools and projects.
+Run `./build.sh ci` for the local equivalent of all CI gates. Individual checks
 use `test --group dotnet` or `test --group aot`; bare `test` runs both.
 
 For changes spanning this repository and `Ranvier`, use
-`dotnet fsi --exec build.fsx -- dev local [--ranvier-root <path>]`. This clones a missing
+`./build.sh dev local [--ranvier-root <path>]`. This clones a missing
 sibling checkout and enables project references using gitignored `Local.Build.props`.
 `dev packages` returns to pinned package references. CI always builds against published NuGet packages.
 
 Install the .NET SDK selected by `global.json` and Node.js 22 or later. The `aot` group
 needs the NativeAOT prerequisites of your platform (`clang` on Linux, the MSVC build tools
 with `vswhere.exe` on `PATH` on Windows). Restore the pinned local tools with
-`dotnet fsi --exec build.fsx -- tools`.
+`./build.sh tools`.
 
-Use `dotnet fsi --exec build.fsx -- format` to apply Fantomas formatting, and
-`dotnet fsi --exec build.fsx -- format --dry-format` to verify formatting without rewriting files.
+Use `./build.sh format` to apply Fantomas formatting, and
+`./build.sh format --dry-format` to verify formatting without rewriting files.
 
 ### Reflection-free & XML documentation invariants
 

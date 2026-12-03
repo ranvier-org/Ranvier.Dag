@@ -90,15 +90,23 @@ let code2 = engine.NewSession(snap2).DemandValueSync(codegenRule, ())
 
 ## Development
 
+Use `./build.sh` from Bash and `.\build.cmd` from Windows command prompt or PowerShell.
+The first invocation needs Python, the .NET SDK, and the platform's NativeAOT toolchain.
+Subsequent invocations reuse the native command until its inputs change.
+Run `./build.sh --schema` to list commands or `./build.sh tui` for the interactive interface.
+
 ```bash
-dotnet fsi --exec build.fsx -- dev setup
-dotnet fsi --exec build.fsx -- ci
+./build.sh dev setup
+./build.sh ci
 ```
 
-- `dotnet fsi --exec build.fsx -- dev local [--ranvier-root <path>]` switches to a sibling `../Ranvier` project checkout via gitignored `Local.Build.props`; `dev packages` switches back to NuGet packages.
-- `dotnet fsi --exec build.fsx -- test --group dotnet` runs the 56-test Expecto + randomized differential-oracle suite on both untraced and `-p:RanvierTrace=true` builds.
-- `dotnet fsi --exec build.fsx -- test --group aot` publishes and executes `tests/Ranvier.Dag.AotSmoke` under NativeAOT with `TreatWarningsAsErrors=true` and `Ranvier.Dag` rooted.
-- `dotnet fsi --exec build.fsx -- format` applies Fantomas formatting (`format --dry-format` checks without rewriting).
+- `./build.sh dev local [--ranvier-root <path>]` switches to a sibling `../Ranvier` project checkout
+  via gitignored `Local.Build.props`; `dev packages` switches back to NuGet packages.
+- `./build.sh test --group dotnet` runs the 56-test Expecto + randomized differential-oracle suite
+  on both untraced and `-p:RanvierTrace=true` builds.
+- `./build.sh test --group aot` publishes and executes `tests/Ranvier.Dag.AotSmoke` under NativeAOT
+  with `TreatWarningsAsErrors=true` and `Ranvier.Dag` rooted.
+- `./build.sh format` applies Fantomas formatting (`format --dry-format` checks without rewriting).
 
 ## License
 
