@@ -37,8 +37,9 @@ jobs:
           path: ~/.nuget/packages
           key: nuget-${{ runner.os }}-${{ matrix.group }}-${{ hashFiles('**/*.fsproj', '**/Directory.Build.*', 'nuget.config', '.config/dotnet-tools.json') }}
           restore-keys: nuget-${{ runner.os }}-${{ matrix.group }}-
+      - uses: ./.github/actions/cache-build
       - name: Run the same checks as local development
-        run: dotnet fsi --exec build.fsx -- test --group ${{ matrix.group }}
+        run: ./build.sh test --group ${{ matrix.group }}
 
   packages:
     name: Packages
@@ -54,8 +55,9 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: '22'
+      - uses: ./.github/actions/cache-build
       - name: Pack untraced and traced packages and check them
-        run: dotnet fsi --exec build.fsx -- pack
+        run: ./build.sh pack
       - uses: actions/upload-artifact@v7
         with:
           name: nuget-packages
@@ -72,8 +74,9 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
-      - run: dotnet fsi --exec build.fsx -- tools
-      - run: dotnet fsi --exec build.fsx -- format --dry-format --quick
+      - uses: ./.github/actions/cache-build
+      - run: ./build.sh tools
+      - run: ./build.sh format --dry-format --quick
 
   result:
     name: CI result

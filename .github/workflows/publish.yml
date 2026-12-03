@@ -40,6 +40,7 @@ jobs:
           path: bin
           run-id: ${{ github.event.workflow_run.id }}
           github-token: ${{ github.token }}
+      - uses: ./.github/actions/cache-build
       - name: Authenticate to NuGet with trusted publishing
         id: login
         uses: NuGet/login@v1
@@ -48,4 +49,4 @@ jobs:
       - name: Publish packages validated by CI
         env:
           NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
-        run: dotnet nuget push 'bin/*.nupkg' --source https://api.nuget.org/v3/index.json --api-key "$NUGET_API_KEY" --skip-duplicate
+        run: ./build.sh publish-artifacts

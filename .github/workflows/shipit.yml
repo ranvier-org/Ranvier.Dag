@@ -31,6 +31,7 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '10.0.x'
+      - uses: ./.github/actions/cache-build
       - name: Prepare release pull request
         env:
           EXPECTED_SHA: ${{ github.event.workflow_run.head_sha }}
@@ -41,5 +42,5 @@ jobs:
           test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          dotnet fsi --exec build.fsx -- tools
-          dotnet fsi --exec build.fsx -- shipit github --allow-branch "$RELEASE_BRANCH" --mode pull-request --skip-merge-commit
+          ./build.sh tools
+          ./build.sh shipit github --allow-branch "$RELEASE_BRANCH" --mode pull-request --skip-merge-commit

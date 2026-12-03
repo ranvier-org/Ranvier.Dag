@@ -1,4 +1,5 @@
 <Solution>
+  <Project Path="Build/Build.fsproj" />
   <Folder Name="/src/">
     <Project Path="src/Ranvier.Dag/Ranvier.Dag.fsproj" />
   </Folder>
