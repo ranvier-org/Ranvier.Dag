@@ -18,8 +18,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Ranvier.Build" Version="0.2.0" />
-    <PackageReference Include="Ranvier.Build.Recipes" Version="0.2.0" />
-    <PackageReference Include="Ranvier.Build.Tui" Version="0.2.0" />
+    <PackageReference Include="Ranvier.Build" Version="0.2.2" />
+    <PackageReference Include="Ranvier.Build.Recipes" Version="0.2.2" />
+    <PackageReference Include="Ranvier.Build.Tui" Version="0.2.2" />
   </ItemGroup>
 </Project>

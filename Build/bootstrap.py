@@ -90,8 +90,14 @@ if __name__ == "__main__":
         os.environ.setdefault("OS", "Windows_NT")
         installer = os.path.join(os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)"),
                                  "Microsoft Visual Studio", "Installer")
-        paths = [p for p in os.get_exec_path()
-                 if not os.path.normcase(p).rstrip("\\/").endswith(r"\git\usr\bin")]
+        paths = []
+        for entry in os.get_exec_path():
+            path = os.path.normcase(entry.strip('"')).rstrip("\\/")
+            if path.endswith(r"\git\usr\bin"):
+                continue
+            if path.endswith(r"\.dotnet\tools") and not os.path.isdir(path):
+                continue
+            paths.append(entry)
         os.environ["PATH"] = os.pathsep.join(dict.fromkeys([installer, *paths]))
     try:
         ensure_binary()
