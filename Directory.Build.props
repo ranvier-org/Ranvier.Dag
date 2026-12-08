@@ -3,13 +3,13 @@
 
     <PropertyGroup>
         <GenerateDocumentationFile>true</GenerateDocumentationFile>
-        <RepositoryUrl>https://github.com/ranvier-org/Ranvier.Dag</RepositoryUrl>
+        <RepositoryUrl>https://github.com/ranvier-org/Ranvier.Dag.NET</RepositoryUrl>
         <RepositoryType>git</RepositoryType>
         <PackageLicenseExpression>MIT</PackageLicenseExpression>
         <Authors>shayanhabibi</Authors>
         <Copyright>Copyright (c) 2026 Shayan Habibi</Copyright>
         <PackageIcon>ranvier-icon.png</PackageIcon>
-        <PackageProjectUrl>https://github.com/ranvier-org/Ranvier.Dag</PackageProjectUrl>
+        <PackageProjectUrl>https://github.com/ranvier-org/Ranvier.Dag.NET</PackageProjectUrl>
         <PackageReleaseNotes>Pre-1.0 release. The API may change before 1.0.</PackageReleaseNotes>
         <PublishRepositoryUrl>true</PublishRepositoryUrl>
         <EmbedUntrackedSources>true</EmbedUntrackedSources>

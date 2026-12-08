@@ -1,6 +1,6 @@
 # Ranvier.Dag
 
-Bounded incremental Merkle computation graphs on [`Ranvier`](https://github.com/ranvier-org/Ranvier)'s `MemoTable` for .NET and NativeAOT.
+Bounded incremental Merkle computation graphs on [`Ranvier`](https://github.com/ranvier-org/Ranvier.NET)'s `MemoTable` for .NET and NativeAOT.
 
 | Package | What it holds |
 |---|---|
